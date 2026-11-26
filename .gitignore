@@ -1,0 +1,29 @@
+# Données volumineuses
+data/raw/
+data/processed/
+
+# Fichiers temporaires RStudio
+.RData
+.Rhistory
+.Rproj.user/
+.Ruserdata
+.Rprofile
+
+# Archives de travail
+archives/
+
+# Fichiers temporaires Quarto
+.quarto/
+*_cache/
+
+# Bibliothèques locales renv
+renv/library/
+renv/staging/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Informations confidentielles
+.Renviron
+.env

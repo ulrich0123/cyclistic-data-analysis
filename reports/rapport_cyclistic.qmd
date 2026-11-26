@@ -1,0 +1,431 @@
+---
+title: "Analyse des comportements des utilisateurs Cyclistic"
+subtitle: "Étude des trajets à vélo — Année 2025"
+author: "Kouakou Kouaobilé Ulrich Corneil"
+lang: fr
+date: today
+date-format: "D MMMM YYYY"
+
+format:
+  html:
+    toc: true
+    toc-title: "Table des matières"
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    embed-resources: true
+    smooth-scroll: true
+
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+# Résumé exécutif
+
+Dans le cadre de sa stratégie de développement, Cyclistic souhaite augmenter le nombre de ses abonnements annuels en encourageant les utilisateurs occasionnels à devenir des membres réguliers.
+
+Cette étude repose sur l'analyse de 5 552 912 trajets issus des données historiques du service de vélos partagés Divvy à Chicago, sur la période allant de janvier à décembre 2025. L'ensemble des traitements, des analyses statistiques et des visualisations a été réalisé avec le langage R.
+
+Les résultats mettent en évidence plusieurs différences comportementales :
+
+- **Durée des trajets :** les utilisateurs occasionnels effectuent des trajets plus longs, avec une durée médiane de 11,4 minutes contre 8,58 minutes pour les membres annuels.
+
+- **Utilisation hebdomadaire :** 37,3 % des trajets occasionnels sont réalisés le week-end, contre 23,4 % pour les membres annuels.
+
+- **Horaires de déplacement :** les membres annuels présentent deux pics de fréquentation, vers 8 h et 17 h, compatibles avec des déplacements domicile-travail.
+
+- **Saisonnalité :** environ 61 % des trajets occasionnels sont concentrés entre juin et septembre.
+
+- **Types de vélos :** les vélos électriques représentent environ deux tiers des trajets dans les deux catégories.
+
+Ces observations suggèrent que les stratégies de conversion pourraient s'appuyer sur la saisonnalité, les habitudes de déplacement et la valorisation des avantages de l'abonnement annuel.
+
+Les recommandations formulées à l'issue de cette étude devront faire l'objet d'expérimentations marketing afin d'évaluer leur efficacité réelle.
+
+# Contexte et problématique
+
+La problématique principale est la suivante :
+
+**Comment les membres annuels et les utilisateurs occasionnels utilisent-ils différemment les vélos Cyclistic ?**
+
+# Présentation des données
+
+::: callout-note
+## Chiffres clés de l'étude
+
+- **5 552 912** trajets analysés
+- **12 mois** d'observation
+- **64 %** de trajets réalisés par les membres
+- **36 %** de trajets réalisés par les occasionnels
+:::
+
+## Source des données
+
+Cette étude s'appuie sur les données historiques du service de vélos partagés Divvy, situé à Chicago. Ces données publiques sont utilisées dans le cadre de l'étude de cas Cyclistic du programme Google Data Analytics.
+
+Les données originales sont accessibles à l'adresse suivante :
+
+[Base de données historiques Divvy](https://divvy-tripdata.s3.amazonaws.com/index.html)
+
+## Périmètre de l'étude
+
+L'analyse couvre la période du 1er janvier au 31 décembre 2025, en retenant les trajets ayant débuté pendant cette période.
+
+Les données proviennent de douze fichiers CSV mensuels, regroupés dans une base annuelle à l'aide du langage R.
+
+| Indicateur                            | Valeur                  |
+|---------------------------------------|-------------------------|
+| Nombre de fichiers sources            | 12                      |
+| Nombre initial d'observations         | 5 552 994               |
+| Nombre d'observations après nettoyage | 5 552 912               |
+| Période d'observation                 | Janvier à décembre 2025 |
+| Unité statistique                     | Un trajet               |
+
+## Description des principales variables
+
+| Variable             | Description                  |
+|----------------------|------------------------------|
+| `ride_id`            | Identifiant unique du trajet |
+| `rideable_type`      | Type de vélo utilisé         |
+| `started_at`         | Date et heure de départ      |
+| `ended_at`           | Date et heure d'arrivée      |
+| `start_station_name` | Station de départ            |
+| `end_station_name`   | Station d'arrivée            |
+| `start_lat`          | Latitude du point de départ  |
+| `start_lng`          | Longitude du point de départ |
+| `end_lat`            | Latitude du point d'arrivée  |
+| `end_lng`            | Longitude du point d'arrivée |
+| `member_casual`      | Catégorie de l'utilisateur   |
+
+## Limites des données
+
+La base de données renseigne les caractéristiques des trajets, mais ne contient pas d'identifiant individuel permettant de suivre les utilisateurs dans le temps.
+
+Par conséquent, cette étude porte sur les comportements observés à l'échelle des trajets et non sur les habitudes individuelles des clients. Elle ne permet pas non plus de mesurer directement les taux de conversion vers l'abonnement annuel.
+
+# Méthodologie et préparation des données
+
+## Environnement de travail
+
+L'ensemble des traitements a été réalisé avec le langage R dans l'environnement RStudio. Les bibliothèques `tidyverse`, `lubridate`, `janitor` et `ggplot2` ont été mobilisées pour l'importation, la manipulation, le contrôle et la visualisation des données.
+
+Afin de garantir la reproductibilité de l'étude, le projet a été organisé en scripts distincts correspondant aux différentes étapes du traitement. Les données originales ont été conservées sans modification et les résultats intermédiaires ont été enregistrés au format RDS.
+
+## Importation et consolidation des données
+
+Les douze fichiers CSV mensuels de l'année 2025 ont été importés et regroupés dans une base annuelle comprenant initialement 5 552 994 observations.
+
+Les variables temporelles ont été importées au format texte, puis converties en dates et heures en utilisant le fuseau horaire de Chicago (`America/Chicago`), sous l'hypothèse que les horodatages sources correspondent aux heures locales.
+
+## Création des variables d'analyse
+
+Plusieurs variables ont été construites à partir des données originales afin de faciliter l'analyse comportementale.
+
+| Variable créée | Description                                |
+|----------------|--------------------------------------------|
+| `ride_length`  | Durée du trajet exprimée en minutes        |
+| `day_of_week`  | Jour de la semaine correspondant au départ |
+| `month`        | Mois de départ du trajet                   |
+| `hour`         | Heure de départ du trajet                  |
+| `periode`      | Distinction entre semaine et week-end      |
+
+Ces variables permettent d'étudier les habitudes temporelles des utilisateurs et de comparer les comportements des deux catégories.
+
+## Contrôle de la qualité des données
+
+Plusieurs vérifications ont été effectuées afin d'identifier les anomalies susceptibles d'affecter la fiabilité des résultats.
+
+| Contrôle                             | Nombre d'anomalies |
+|--------------------------------------|--------------------|
+| Identifiants manquants               | 0                  |
+| Identifiants dupliqués               | 0                  |
+| Catégories d'utilisateurs manquantes | 0                  |
+| Dates manquantes                     | 0                  |
+| Trajets hors période d'étude         | 53                 |
+| Durées négatives                     | 29                 |
+| Durées nulles                        | 0                  |
+| Durées supérieures à 24 heures       | 5 612              |
+
+Aucun identifiant de trajet dupliqué ni aucune valeur manquante n'a été détecté dans les variables essentielles à l'analyse temporelle.
+
+## Traitement des anomalies temporelles
+
+### Trajets hors période
+
+L'examen des dates a révélé la présence de 53 trajets ayant débuté le 31 décembre 2024 et figurant dans le fichier de janvier 2025.
+
+Ces observations ont été exclues afin de respecter le périmètre temporel de l'étude, défini selon la date de départ des trajets.
+
+### Durées négatives
+
+L'analyse a également révélé 29 trajets présentant une durée négative. Ces observations sont toutes associées au 2 novembre 2025, date du passage à l'heure d'hiver à Chicago.
+
+Cette concentration suggère une ambiguïté liée au changement d'heure. En l'absence d'informations complémentaires permettant de déterminer avec certitude les heures réelles de départ et d'arrivée, ces observations ont été exclues.
+
+### Durées atypiques
+
+Un total de 5 612 trajets présente une durée supérieure à 24 heures. Parmi ces observations, 5 493 présentent une durée arrondie à 1 500 minutes, soit 25 heures.
+
+Cette concentration pourrait être liée à un mécanisme de clôture automatique des locations ou à une particularité du système d'enregistrement. Toutefois, les données disponibles ne permettent pas de confirmer cette hypothèse.
+
+Ces observations ont été conservées dans la base principale afin d'éviter une exclusion arbitraire susceptible d'affecter différemment les deux catégories d'utilisateurs.
+
+Une analyse de sensibilité a néanmoins été réalisée pour mesurer leur influence sur les résultats.
+
+## Analyse de sensibilité
+
+Afin d'évaluer l'influence des durées atypiques, les durées moyennes ont été comparées avec et sans les trajets dépassant 24 heures.
+
+| Catégorie | Moyenne complète | Moyenne sans les trajets de plus de 24 h | Médiane complète |
+|----|----|----|----|
+| Utilisateurs occasionnels | 22,6 min | 19,1 min | 11,4 min |
+| Membres annuels | 12,3 min | 12,0 min | 8,58 min |
+
+L'exclusion des trajets atypiques entraîne une diminution plus importante de la durée moyenne chez les utilisateurs occasionnels.
+
+Toutefois, la hiérarchie entre les deux catégories reste inchangée : les utilisateurs occasionnels effectuent toujours des trajets plus longs en moyenne.
+
+Ce résultat renforce la robustesse de la conclusion principale face au traitement des trajets de plus de 24 heures.
+
+La médiane, moins sensible aux valeurs extrêmes, sera privilégiée pour caractériser la durée typique des trajets.
+
+## Bilan du nettoyage
+
+Après application des critères d'exclusion, la base finale comprend 5 552 912 trajets, soit un taux de conservation d'environ 99,9985 %.
+
+Cette base constitue le support des analyses statistiques et des visualisations présentées dans les sections suivantes.
+
+# 
+
+# Résultats et interprétations
+
+## Répartition globale des trajets
+
+Sur les 5 552 912 trajets analysés en 2025, 3 553 461 ont été effectués par les membres annuels et 1 999 451 par les utilisateurs occasionnels.
+
+| Catégorie       | Nombre de trajets | Proportion |
+|-----------------|------------------:|-----------:|
+| Occasionnels    |         1 999 451 |    36,01 % |
+| Membres annuels |         3 553 461 |    63,99 % |
+| Total           |         5 552 912 |      100 % |
+
+![Répartition globale des trajets](../figures/repartition_globale.png)
+
+Les membres annuels représentent près de deux tiers des trajets enregistrés. Ils contribuent donc majoritairement au volume d'activité du service.
+
+Toutefois, cette répartition ne renseigne pas directement sur le nombre de clients appartenant à chaque catégorie, puisqu'un même utilisateur peut effectuer plusieurs trajets.
+
+## Analyse des durées de déplacement
+
+L'analyse des durées révèle des différences importantes entre les deux catégories d'utilisateurs.
+
+| Indicateur                           | Occasionnels | Membres annuels |
+|--------------------------------------|-------------:|----------------:|
+| Durée moyenne                        |     22,6 min |        12,3 min |
+| Durée médiane                        |     11,4 min |        8,58 min |
+| Moyenne hors trajets de plus de 24 h |     19,1 min |        12,0 min |
+
+![Comparaison des durées médianes](../figures/durees_trajets.png)
+
+La durée médiane des trajets occasionnels est supérieure d'environ 33 % à celle des membres annuels.
+
+Cette différence pourrait traduire des besoins distincts : des déplacements relativement courts et réguliers chez les membres, contre des déplacements potentiellement plus longs et récréatifs chez les occasionnels.
+
+L'analyse de sensibilité confirme que la différence de durée moyenne persiste après exclusion des trajets dépassant 24 heures.
+
+## Analyse de la répartition hebdomadaire
+
+![Répartition des trajets selon le jour de la semaine](../figures/repartition_jours.png)
+
+Les membres annuels concentrent une part importante de leurs déplacements entre le lundi et le vendredi.
+
+Les utilisateurs occasionnels présentent une activité proportionnellement plus importante le samedi et le dimanche.
+
+| Période  | Occasionnels | Membres annuels |
+|----------|-------------:|----------------:|
+| Semaine  |       62,7 % |          76,6 % |
+| Week-end |       37,3 % |          23,4 % |
+
+L'écart de 13,9 points de pourcentage observé le week-end met en évidence des habitudes temporelles distinctes.
+
+Ces résultats sont compatibles avec une utilisation davantage liée aux déplacements réguliers chez les membres et aux loisirs chez les occasionnels.
+
+Les motifs réels des déplacements ne sont toutefois pas renseignés dans les données.
+
+## Analyse des horaires de déplacement
+
+![Répartition horaire des trajets](../figures/horaires.png)
+
+Les membres annuels présentent deux pics de fréquentation, situés approximativement à 8 h et 17 h.
+
+Ces horaires correspondent aux périodes habituelles des déplacements domicile-travail.
+
+Les utilisateurs occasionnels présentent une augmentation plus progressive de leur activité au cours de la journée, avec un pic principalement situé en fin d'après-midi.
+
+### Comparaison entre semaine et week-end
+
+![Comparaison des profils horaires](../figures/horaires_semaine_weekend.png)
+
+La distinction entre les jours de semaine et le week-end permet d'approfondir l'analyse des habitudes horaires et d'examiner l'hypothèse d'une utilisation liée aux déplacements professionnels.
+
+Les profils horaires constituent des informations utiles pour déterminer les moments auxquels des campagnes marketing pourraient être diffusées.
+
+## Analyse de la saisonnalité
+
+![Évolution mensuelle des trajets](../figures/saisonnalite.png)
+
+Les deux catégories présentent une augmentation de leur activité pendant les mois les plus chauds.
+
+Cependant, cette saisonnalité est davantage prononcée chez les utilisateurs occasionnels.
+
+Environ 61 % des trajets occasionnels sont concentrés entre juin et septembre, avec un maximum de 16,9 % au mois d'août.
+
+Les membres annuels présentent une répartition comparativement plus équilibrée sur l'ensemble de l'année.
+
+Les conditions météorologiques, les activités touristiques et les loisirs pourraient contribuer à expliquer ces différences, sans que les données permettent de confirmer ces relations.
+
+La période estivale constitue ainsi une fenêtre potentiellement favorable pour atteindre un volume important de trajets occasionnels.
+
+## Analyse des types de vélos utilisés
+
+![Répartition des types de vélos](../figures/types_velos.png)
+
+| Type de vélo    | Occasionnels | Membres annuels |
+|-----------------|-------------:|----------------:|
+| Vélo classique  |       33,6 % |          35,9 % |
+| Vélo électrique |       66,4 % |          64,1 % |
+
+Les vélos électriques représentent environ deux tiers des trajets dans les deux catégories.
+
+L'écart de 2,3 points de pourcentage indique que le type de vélo constitue une différence descriptive relativement faible entre les deux groupes.
+
+Il semble donc moins pertinent de construire une stratégie de conversion reposant exclusivement sur le type de vélo utilisé.
+
+La disponibilité des différents équipements n'étant pas connue, ces résultats ne permettent pas de mesurer directement les préférences individuelles des clients.
+
+## Synthèse des résultats
+
+L'analyse met en évidence des différences principalement liées aux durées et aux périodes d'utilisation des vélos.
+
+Les membres annuels présentent des profils compatibles avec des déplacements réguliers, tandis que les trajets occasionnels sont davantage concentrés le week-end, en été et sur des durées plus longues.
+
+Ces observations constituent le fondement des recommandations marketing proposées dans la section suivante.
+
+# Recommandations marketing
+
+À partir des résultats de l'analyse comportementale, trois axes stratégiques sont proposés afin de favoriser la conversion des utilisateurs occasionnels en membres annuels.
+
+## Intensifier les campagnes marketing pendant la période estivale
+
+Environ 61 % des trajets occasionnels sont concentrés entre juin et septembre, avec un maximum observé au mois d'août.
+
+Cette concentration saisonnière représente une opportunité pour Cyclistic d'accroître la visibilité de ses offres d'abonnement auprès des utilisateurs occasionnels.
+
+Il est recommandé de renforcer les campagnes promotionnelles pendant cette période, notamment à travers des offres temporaires et des communications intégrées à l'application.
+
+L'efficacité de cette stratégie pourra être évaluée à partir du taux de conversion, du coût d'acquisition des nouveaux abonnés et de la marge supplémentaire générée.
+
+## Adapter les campagnes aux usages du week-end
+
+Les utilisateurs occasionnels réalisent 37,3 % de leurs trajets le week-end, contre 23,4 % pour les membres annuels.
+
+Cette différence suggère l'intérêt de développer des campagnes spécifiquement adaptées aux usages du samedi et du dimanche.
+
+Cyclistic pourrait notamment promouvoir les avantages de l'abonnement pour les sorties régulières et développer des partenariats avec des événements culturels, sportifs ou de loisirs.
+
+L'objectif serait d'encourager les utilisateurs occasionnels réguliers à envisager une utilisation plus durable du service.
+
+## Valoriser les avantages économiques et pratiques de l'abonnement annuel
+
+Les profils horaires et hebdomadaires des membres annuels sont compatibles avec une utilisation régulière du vélo comme moyen de transport.
+
+Cyclistic pourrait promouvoir les avantages économiques et pratiques de l'abonnement auprès des utilisateurs occasionnels ayant des besoins récurrents de déplacement.
+
+La mise en place d'un simulateur tarifaire permettrait notamment aux clients d'estimer les économies potentielles associées à un abonnement annuel, en fonction de leur fréquence d'utilisation et des conditions tarifaires applicables.
+
+## Évaluation des recommandations
+
+Les recommandations proposées reposent sur des observations descriptives et ne permettent pas de garantir une augmentation effective des abonnements.
+
+Il est donc recommandé de mettre en place des expérimentations contrôlées, notamment des tests A/B, afin de mesurer l'effet réel des différentes campagnes.
+
+Les principaux indicateurs de performance à suivre sont :
+
+- Le nombre de nouveaux abonnements annuels.
+- Le taux de conversion des utilisateurs occasionnels.
+- Le coût d'acquisition d'un nouvel abonné.
+- Le taux de renouvellement des abonnements.
+- La rentabilité des campagnes marketing.
+
+La mise en œuvre de ces expérimentations nécessitera des données complémentaires relatives aux clients, aux tarifs, aux coûts marketing et aux souscriptions effectives.
+
+# Limites de l'étude
+
+Bien que cette étude repose sur un volume important de données, plusieurs limites doivent être prises en considération dans l'interprétation des résultats et la formulation des recommandations.
+
+## Absence d'identifiants individuels
+
+Les données disponibles décrivent les trajets effectués et non les utilisateurs uniques. Il n'est donc pas possible de suivre les comportements individuels dans le temps, de mesurer la fréquence d'utilisation propre à chaque client ou d'identifier directement les utilisateurs susceptibles de souscrire un abonnement annuel.
+
+Les proportions calculées dans cette étude concernent ainsi les trajets et non les clients.
+
+## Limites de l'analyse descriptive
+
+Les résultats mettent en évidence des différences comportementales entre les membres annuels et les utilisateurs occasionnels. Toutefois, ces différences ne permettent pas d'établir des relations de causalité.
+
+En particulier, les profils horaires et hebdomadaires observés sont compatibles avec des déplacements professionnels ou récréatifs, sans que les motifs réels des trajets puissent être confirmés.
+
+## Qualité des données et valeurs atypiques
+
+Certaines observations présentent des durées particulièrement élevées dont l'origine exacte ne peut être déterminée à partir des informations disponibles.
+
+Une analyse de sensibilité a permis de mesurer leur influence sur les durées moyennes. Bien que les principales conclusions restent inchangées après leur exclusion, ces observations constituent une source potentielle d'incertitude.
+
+## Absence de variables explicatives complémentaires
+
+Les données ne contiennent pas d'informations détaillées sur les caractéristiques socio-économiques des utilisateurs, les conditions météorologiques, les motifs de déplacement, les dépenses individuelles ou les coûts d'acquisition des clients.
+
+L'absence de ces informations limite la compréhension des facteurs susceptibles d'influencer les comportements et les décisions de souscription.
+
+## Limites temporelles et géographiques
+
+L'étude porte exclusivement sur les trajets enregistrés à Chicago au cours de l'année 2025.
+
+Les résultats ne peuvent donc pas être automatiquement généralisés à d'autres périodes ou à d'autres zones géographiques.
+
+## Perspectives d'amélioration
+
+Plusieurs prolongements pourraient être envisagés :
+
+- Intégrer les données de plusieurs années afin d'étudier la stabilité des comportements.
+- Enrichir l'analyse avec des données météorologiques et géographiques.
+- Exploiter des données clients pseudonymisées afin d'étudier les comportements individuels.
+- Développer un modèle prédictif de souscription à l'abonnement annuel, sous réserve de disposer d'un historique individuel des conversions.
+- Mettre en place des expérimentations contrôlées afin d'évaluer l'efficacité des recommandations marketing.
+- Réaliser une analyse économique intégrant les tarifs, les coûts et la rentabilité des abonnements.
+
+# Conclusion générale
+
+Cette étude avait pour objectif d'analyser les différences de comportement entre les membres annuels et les utilisateurs occasionnels du service de vélos partagés Cyclistic, afin d'identifier des opportunités favorisant la souscription d'abonnements annuels.
+
+L'analyse de 5 552 912 trajets enregistrés en 2025 a permis de mettre en évidence plusieurs différences significatives sur le plan descriptif.
+
+Les membres annuels représentent environ 64 % des trajets enregistrés. Leurs déplacements sont davantage concentrés pendant les jours de semaine, avec des pics de fréquentation en début de matinée et en fin d'après-midi.
+
+Les utilisateurs occasionnels effectuent des trajets généralement plus longs et présentent une activité proportionnellement plus importante le week-end et pendant la période estivale.
+
+En revanche, les deux catégories présentent des profils relativement similaires concernant les types de vélos utilisés.
+
+Ces observations ont conduit à la formulation de trois recommandations stratégiques :
+
+1. Intensifier les campagnes marketing pendant la période estivale.
+2. Adapter les actions promotionnelles aux habitudes de déplacement du week-end.
+3. Valoriser les avantages économiques et pratiques de l'abonnement annuel auprès des utilisateurs ayant des besoins réguliers de mobilité.
+
+La mise en œuvre de ces recommandations devra être accompagnée d'expérimentations contrôlées et d'un suivi des indicateurs de performance afin d'évaluer leur efficacité réelle et leur rentabilité.
+
+Malgré certaines limites liées à la nature des données disponibles, cette étude fournit une base d'aide à la décision pour orienter la stratégie marketing de Cyclistic.
+
+Elle illustre également l'intérêt d'une démarche structurée d'analyse de données, allant de la définition d'une problématique métier à la formulation de recommandations opérationnelles, en passant par le contrôle de la qualité des données, l'analyse statistique et la communication des résultats.
