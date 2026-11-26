@@ -1,6 +1,13 @@
 
 # Cyclistic — Analyse des comportements des utilisateurs
 
+![R](https://img.shields.io/badge/Language-R-276DC3)
+![Quarto](https://img.shields.io/badge/Reporting-Quarto-39729E)
+![Data](https://img.shields.io/badge/Trajets-5.55M-success)
+![Year](https://img.shields.io/badge/Année-2025-lightgrey)
+
+[Consulter le rapport interactif complet]( https://ulrich0123.github.io/cyclistic-data-analysis/)
+
 ## Présentation du projet
 
 Ce projet d'analyse de données a été réalisé dans le cadre
